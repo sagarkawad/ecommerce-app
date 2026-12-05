@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     "polls.apps.PollsConfig",
+    "addresses.apps.AddressesConfig",
     "products.apps.ProductsConfig",
     "users.apps.UsersConfig",
     "carts.apps.CartsConfig",

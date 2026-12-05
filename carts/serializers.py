@@ -44,3 +44,14 @@ class AddOrSubstractFromCartSerializer(serializers.ModelSerializer):
     class Meta:
         model = CartItem
         fields = ["product_id", "type"]
+
+class ProductSerializer(serializers.ModelSerializer):
+
+    product_id = serializers.PrimaryKeyRelatedField(
+        queryset = Product.objects.all(),
+        source = "product"
+    )
+
+    class Meta:
+        model = CartItem
+        fields = ["product_id"]

@@ -1,3 +1,5 @@
+from itertools import product
+
 from django.shortcuts import render
 from django.http import JsonResponse
 from products.models import Product
@@ -6,7 +8,7 @@ from rest_framework.decorators import api_view
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import permission_classes
 from .models import CartItem
-from .serializers import CartItemSerializer, AddToCartSerializer, RemoveFromCartSerializer, AddOrSubstractFromCartSerializer
+from .serializers import CartItemSerializer, AddToCartSerializer, RemoveFromCartSerializer, AddOrSubstractFromCartSerializer, ProductSerializer
 from rest_framework import status, serializers
 
 
@@ -84,8 +86,9 @@ def add_or_substract_item_quantity(request):
     )
 
     if type == "add":
-        cart_item.quantity += 1
-    elif type == "substract":
+        if product.stock > 0:
+            cart_item.quantity += 1
+    elif type == "substract" & cart_item.quantity > 0:
         cart_item.quantity -= 1
     cart_item.save(update_fields=["quantity"])
 
@@ -95,10 +98,13 @@ def add_or_substract_item_quantity(request):
         "quantity": cart_item.quantity
     })
 
-@api_view(["GET"])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def calculate_subtotal(request):
-    cart_items = CartItem.objects.filter(cart__user=request.user)
+    serializer = ProductSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    product = serializer.validated_data["product"]
+    cart_items = CartItem.objects.filter(cart__user=request.user, product=product)
     subtotal = 0
     for item in cart_items:
         subtotal += item.product.price * item.quantity
@@ -106,6 +112,22 @@ def calculate_subtotal(request):
     return JsonResponse({
         "message": "Subtotal successfully fetched",
         "subtotal": subtotal
+    })
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def calculate_total_price(request):
+    serializer = ProductSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    product = serializer.validated_data["product"]
+    cart_items = CartItem.objects.filter(cart__user=request.user)
+    total = 0
+    for item in cart_items:
+        total += item.product.price * item.quantity
+
+    return JsonResponse({
+        "message": "Total Price successfully fetched",
+        "total": total
     })
         
     
