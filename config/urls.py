@@ -28,5 +28,6 @@ urlpatterns = [
     path("polls/", include("polls.urls")),
     path("api/products/", include("products.urls")),
     path("api/users/", include("users.urls")),
-    path("api/cart/", include("carts.urls"))
+    path("api/cart/", include("carts.urls")),
+    path("api/addresses/", include("addresses.urls")),
 ]
