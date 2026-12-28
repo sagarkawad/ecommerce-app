@@ -1,3 +1,4 @@
+from decimal import Decimal
 from itertools import product
 
 from django.shortcuts import render
@@ -10,6 +11,8 @@ from rest_framework.decorators import permission_classes
 from .models import CartItem
 from .serializers import CartItemSerializer, AddToCartSerializer, RemoveFromCartSerializer, AddOrSubstractFromCartSerializer, ProductSerializer
 from rest_framework import status, serializers
+from orders.services import discounted_price
+from decimal import Decimal
 
 
 # Create your views here.
@@ -111,9 +114,9 @@ def calculate_subtotal(request):
     serializer.is_valid(raise_exception=True)
     product = serializer.validated_data["product"]
     cart_items = CartItem.objects.filter(cart__user=request.user, product=product)
-    subtotal = 0
+    subtotal = Decimal("0.00")
     for item in cart_items:
-        subtotal += item.product.price * item.quantity
+        subtotal += discounted_price(item.product.price, item.product.discount) * item.quantity
 
     return JsonResponse({
         "message": "Subtotal successfully fetched",
@@ -123,13 +126,10 @@ def calculate_subtotal(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def calculate_total_price(request):
-    serializer = ProductSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    product = serializer.validated_data["product"]
     cart_items = CartItem.objects.filter(cart__user=request.user)
-    total = 0
+    total = Decimal("0.00")
     for item in cart_items:
-        total += item.product.price * item.quantity
+        total += discounted_price(item.product.price, item.product.discount) * item.quantity
 
     return JsonResponse({
         "message": "Total Price successfully fetched",
