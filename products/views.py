@@ -19,9 +19,16 @@ def products(request):
     })
 
 def product_details(request, product_id):
-    product = list(ProductDetail.objects.filter(product_id=product_id).values())[0]
-    return JsonResponse({
-        "status": "success",
-        "product":  product
-    })
+    product = Product.objects.filter(pk=product_id).values().first()
+    if product is None:
+        return JsonResponse(
+            {"status": "error", "message": "Product not found"}, status=404
+        )
+
+    product["details"] = list(
+        ProductDetail.objects.filter(product_id=product_id).values(
+            "id", "product_description"
+        )
+    )
+    return JsonResponse({"status": "success", "product": product})
 
