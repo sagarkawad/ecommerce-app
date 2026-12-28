@@ -66,16 +66,18 @@ def address_detail(request, pk):
     serializer = AddressSerializer(address, data=request.data, partial=True)
     serializer.is_valid(raise_exception=True)
 
+    # Reject before writing anything, so a 400 never leaves a partial update behind.
+    wants_default = serializer.validated_data.pop("is_default", None)
+    if wants_default is False and address.is_default:
+        return Response(
+            {"is_default": "Set another address as default instead."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
     with transaction.atomic():
-        wants_default = serializer.validated_data.pop("is_default", None)
         address = serializer.save()
         if wants_default is True:
             _make_default(address)
-        elif wants_default is False and address.is_default:
-            return Response(
-                {"is_default": "Set another address as default instead."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
 
     return Response(AddressSerializer(address).data)
 
